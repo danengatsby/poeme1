@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Poem - Supabase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+  <div class="bg-white shadow-lg rounded-xl p-8 max-w-2xl w-full space-y-4">
+    <h1 class="text-3xl font-bold text-center text-purple-700">📖 Ultimul Poem</h1>
+    <div id="poem" class="space-y-4 text-center text-gray-800">
+      <p>⏳ Se încarcă...</p>
+    </div>
+  </div>
+
+  <script>
+    // 🔑 Config Supabase (cu datele tale reale)
+    const SUPABASE_URL = "https://qoyibnegsxsnxjoyjjfm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWlibmVnc3hzbnhqb3lqamZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwNTkxODIsImV4cCI6MjA3MjYzNTE4Mn0.7wJOkq0LfRj7LKyB5_4Mkp-q0SobH4yygr7B46RnsPA";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function loadLastPoem() {
+      const { data, error } = await supabaseClient
+        .from("poems")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      const container = document.getElementById("poem");
+      container.innerHTML = "";
+
+      if (error) {
+        container.innerHTML = `<p class="text-red-600">❌ Eroare: ${error.message}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = "<p class='text-gray-500'>⚠️ Nu există poeme încă.</p>";
+        return;
+      }
+
+      const poem = data[0];
+      container.innerHTML = `
+        <h2 class="text-2xl font-bold">${poem.title}</h2>
+        ${poem.poet ? `<p class="italic text-gray-600">✍️ ${poem.poet}</p>` : ""}
+        <p class="whitespace-pre-line text-left">${poem.text}</p>
+        ${poem.image_url ? `<img src="${poem.image_url}" class="rounded-lg shadow mx-auto mt-4 max-h-80"/>` : ""}
+        ${poem.video_url ? `<video controls class="rounded-lg shadow w-full mt-4"><source src="${poem.video_url}" type="video/mp4"></video>` : ""}
+        ${poem.audio_url ? `<button onclick="document.getElementById('audio-${poem.id}').play()" class="mt-4 bg-green-600 text-white px-4 py-2 rounded-full">🎤 Recită</button><audio id="audio-${poem.id}" src="${poem.audio_url}"></audio>` : ""}
+      `;
+    }
+
+    loadLastPoem();
+  </script>
+</body>
+</html>

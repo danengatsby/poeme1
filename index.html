@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Showcase Artistic - Supabase Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+  
+<nav class="flex justify-between items-center p-4 bg-purple-700 text-white shadow-lg">
+  <a href="index.html" class="text-2xl font-bold">🏠 Poeme</a>
+  <div class="space-x-4">
+    <a href="upload.html" class="px-4 py-2 bg-indigo-600 rounded-full hover:bg-indigo-800">➕ Încarcă</a>
+  </div>
+</nav>
+
+
+  <main class="max-w-5xl mx-auto py-10 space-y-8" id="poemsContainer">
+    <p class="text-center text-gray-500">⏳ Se încarcă poeme...</p>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://qoyibnegsxsnxjoyjjfm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWlibmVnc3hzbnhqb3lqamZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwNTkxODIsImV4cCI6MjA3MjYzNTE4Mn0.7wJOkq0LfRj7LKyB5_4Mkp-q0SobH4yygr7B46RnsPA";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function loadPoems() {
+      const { data, error } = await supabaseClient
+        .from("poems")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const container = document.getElementById("poemsContainer");
+      container.innerHTML = "";
+
+      if (error) {
+        container.innerHTML = `<p class="text-red-600">Eroare: ${error.message}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = "<p class='text-center text-gray-500'>Nu există poeme încă.</p>";
+        return;
+      }
+
+      data.forEach(poem => {
+        const div = document.createElement("div");
+        div.className = "bg-white p-6 rounded-2xl shadow space-y-4";
+
+        div.innerHTML = `
+          <div class="flex justify-between items-center">
+            <div>
+              <h2 class="text-2xl font-bold">${poem.title}</h2>
+              ${poem.poet ? `<p class="text-gray-600 italic">✍️ ${poem.poet}</p>` : ""}
+            </div>
+            ${poem.audio_url ? `<button onclick=\"document.getElementById('audio-${poem.id}').play()\" class='bg-green-600 text-white px-3 py-1 rounded-full'>🎤 Recită</button>` : ""}
+            <a href="edit.html?id=${poem.id}" class="ml-3 bg-yellow-500 text-white px-3 py-1 rounded-full">✏️ Editează</a>
+          </div>
+          <p class="whitespace-pre-line text-left">${poem.text}</p>
+          ${poem.image_url ? `<img src="${poem.image_url}" alt="Imagine poem" class="rounded-lg shadow max-h-96 mx-auto"/>` : ""}
+          ${poem.video_url ? `<video controls class="w-full rounded-lg shadow"><source src="${poem.video_url}" type="video/mp4"></video>` : ""}
+          ${poem.audio_url ? `<audio id="audio-${poem.id}" src="${poem.audio_url}"></audio>` : ""}
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    loadPoems();
+  </script>
+</body>
+</html>

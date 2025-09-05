@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Upload Poem - Supabase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+  <div class="bg-white shadow-lg rounded-xl p-8 max-w-md w-full space-y-4">
+    <h1 class="text-2xl font-bold text-center text-purple-700">✍️ Test Upload Poem</h1>
+    <form id="testForm" class="space-y-4">
+      <div>
+        <label class="block mb-2 font-semibold">Titlu</label>
+        <input id="title" type="text" class="w-full border rounded-lg p-2" required>
+      </div>
+      <div>
+        <label class="block mb-2 font-semibold">Poet</label>
+        <input id="poet" type="text" class="w-full border rounded-lg p-2">
+      </div>
+      <div>
+        <label class="block mb-2 font-semibold">Text</label>
+        <textarea id="text" class="w-full border rounded-lg p-2 h-32" required></textarea>
+      </div>
+      <button type="submit" class="w-full py-2 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-800">Încarcă</button>
+    </form>
+    <p id="status" class="text-center text-gray-600 mt-4"></p>
+  </div>
+
+  <script>
+    // 🔑 Config Supabase (cu datele tale reale)
+    const SUPABASE_URL = "https://qoyibnegsxsnxjoyjjfm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWlibmVnc3hzbnhqb3lqamZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwNTkxODIsImV4cCI6MjA3MjYzNTE4Mn0.7wJOkq0LfRj7LKyB5_4Mkp-q0SobH4yygr7B46RnsPA";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    document.getElementById("testForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const poet = document.getElementById("poet").value.trim();
+      const text = document.getElementById("text").value.trim();
+      const status = document.getElementById("status");
+      status.innerText = "⏳ Se încarcă...";
+
+      const { error } = await supabaseClient.from("poems").insert([
+        { title: title, poet: poet || null, text: text }
+      ]);
+
+      if (error) {
+        status.innerText = "❌ Eroare DB: " + error.message;
+        return;
+      }
+
+      status.innerText = "✅ Poem încărcat cu succes!";
+      document.getElementById("testForm").reset();
+    });
+  </script>
+</body>
+</html>

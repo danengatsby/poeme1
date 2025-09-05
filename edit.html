@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editare Poem - Supabase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+  
+<nav class="flex justify-between items-center p-4 bg-purple-700 text-white shadow-lg">
+  <a href="index.html" class="text-xl font-bold">🏠 Înapoi la Poeme</a>
+</nav>
+
+
+  <section class="py-12 px-6 max-w-3xl mx-auto">
+    <h2 class="text-3xl font-bold mb-6 text-center">✏️ Editează Poem</h2>
+    <form id="editForm" class="bg-white rounded-2xl shadow-lg p-8 space-y-6">
+      <div>
+        <label class="block mb-2 font-semibold">Titlul</label>
+        <input id="poemTitle" type="text" class="w-full border rounded-lg p-3" required />
+      </div>
+      <div>
+        <label class="block mb-2 font-semibold">Poet</label>
+        <input id="poemPoet" type="text" class="w-full border rounded-lg p-3" />
+      </div>
+      <div>
+        <label class="block mb-2 font-semibold">Text</label>
+        <textarea id="poemText" class="w-full border rounded-lg p-3 h-40" required></textarea>
+      </div>
+      <div>
+        <label class="block mb-2 font-semibold">Fișier audio (înlocuiește opțional)</label>
+        <input id="poemAudio" type="file" accept="audio/*" class="w-full border rounded-lg p-3" />
+      </div>
+      <div>
+        <label class="block mb-2 font-semibold">Imagine (înlocuiește opțional)</label>
+        <input id="poemImage" type="file" accept="image/*" class="w-full border rounded-lg p-3" />
+      </div>
+      <div>
+        <label class="block mb-2 font-semibold">Video (înlocuiește opțional)</label>
+        <input id="poemVideo" type="file" accept="video/*" class="w-full border rounded-lg p-3" />
+      </div>
+      <button type="submit" class="w-full py-3 bg-yellow-600 text-white font-bold rounded-lg hover:bg-yellow-800">💾 Salvează modificările</button>
+    </form>
+    <p id="status" class="mt-6 text-center text-gray-600"></p>
+  </section>
+
+  <script>
+    const SUPABASE_URL = "https://qoyibnegsxsnxjoyjjfm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWlibmVnc3hzbnhqb3lqamZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwNTkxODIsImV4cCI6MjA3MjYzNTE4Mn0.7wJOkq0LfRj7LKyB5_4Mkp-q0SobH4yygr7B46RnsPA";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const params = new URLSearchParams(window.location.search);
+    const poemId = params.get("id");
+
+    async function loadPoem() {
+      const { data, error } = await supabaseClient.from("poems").select("*").eq("id", poemId).single();
+      if (error) {
+        document.getElementById("status").innerText = "❌ Eroare: " + error.message;
+        return;
+      }
+      document.getElementById("poemTitle").value = data.title;
+      document.getElementById("poemPoet").value = data.poet || "";
+      document.getElementById("poemText").value = data.text;
+    }
+    loadPoem();
+
+    document.getElementById("editForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const title = document.getElementById("poemTitle").value.trim();
+      const poet = document.getElementById("poemPoet").value.trim();
+      const text = document.getElementById("poemText").value.trim();
+      const audioFile = document.getElementById("poemAudio").files[0];
+      const imageFile = document.getElementById("poemImage").files[0];
+      const videoFile = document.getElementById("poemVideo").files[0];
+      const status = document.getElementById("status");
+      status.innerText = "⏳ Se salvează...";
+
+      let audioUrl = null, imageUrl = null, videoUrl = null;
+
+      async function uploadFile(file, folder) {
+        const filePath = `${folder}/${Date.now()}-${file.name}`;
+        const { error: uploadError } = await supabaseClient.storage.from("poems-media").upload(filePath, file, { upsert: true });
+        if (uploadError) {
+          status.innerText = "❌ Eroare upload: " + uploadError.message;
+          throw uploadError;
+        }
+        const { data: publicUrl } = supabaseClient.storage.from("poems-media").getPublicUrl(filePath);
+        return publicUrl.publicUrl;
+      }
+
+      if (audioFile) audioUrl = await uploadFile(audioFile, "audio");
+      if (imageFile) imageUrl = await uploadFile(imageFile, "images");
+      if (videoFile) videoUrl = await uploadFile(videoFile, "videos");
+
+      const updateData = { title, poet: poet || null, text };
+      if (audioUrl) updateData.audio_url = audioUrl;
+      if (imageUrl) updateData.image_url = imageUrl;
+      if (videoUrl) updateData.video_url = videoUrl;
+
+      const { error: dbError } = await supabaseClient.from("poems").update(updateData).eq("id", poemId);
+      if (dbError) {
+        status.innerText = "❌ Eroare DB: " + dbError.message;
+        return;
+      }
+
+      status.innerText = "✅ Modificările au fost salvate!";
+    });
+  </script>
+</body>
+</html>
